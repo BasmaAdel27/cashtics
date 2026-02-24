@@ -1,0 +1,146 @@
+<?php
+
+namespace App\Filament\Resources;
+
+use App\Filament\Resources\CountryResource\Pages;
+use App\Filament\Resources\CountryResource\RelationManagers;
+use App\Models\Country;
+use Filament\Forms;
+use Filament\Forms\Form;
+use Filament\Resources\Resource;
+use Filament\Tables;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Validation\Rule;
+
+class CountryResource extends Resource
+{
+    protected static ?string $model = Country::class;
+
+    protected static ?string $navigationIcon = 'heroicon-o-map';
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('filament.countries_cities');
+    }
+
+    public static function getNavigationSort(): int
+    {
+        return 1;
+    }
+    public static function getModelLabel(): string
+    {
+        return __('filament.country');
+    }
+    public static function getNavigationLabel(): string
+    {
+        return __('filament.Countries');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('filament.Countries');
+    }
+    public static function canViewAny(): bool
+    {
+        return auth()->user()?->can('countries-read');
+    }
+
+    public static function canView(Model $record): bool
+    {
+        return auth()->user()?->can('countries-read');
+    }
+
+    public static function canCreate(): bool
+    {
+        return auth()->user()?->can('countries-create');
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return auth()->user()?->can('countries-delete');
+    }
+
+    public static function canUpdate(Model $record): bool
+    {
+        return auth()->user()?->can('countries-update');
+    }
+
+    public static function form(Form $form): Form
+    {
+        return $form
+            ->schema([
+                Forms\Components\TextInput::make('name.en')
+                    ->label(__('filament.country.name_en'))
+                    ->rule(function ($livewire) {
+                        return Rule::unique('countries', 'name->en')
+                            ->ignore($livewire->record?->id);
+                    })
+                    ->required(),
+
+                Forms\Components\TextInput::make('name.ar')
+                    ->label(__('filament.country.name_ar'))
+                    ->rule(function ($livewire) {
+                        return Rule::unique('countries', 'name->ar')
+                            ->ignore($livewire->record?->id);
+                    })
+                    ->required(),
+                Forms\Components\Select::make('status')
+                    ->label(__('filament.status'))
+                    ->options([
+                        true => __('filament.active'),
+                        false => __('filament.inactive'),
+                    ])
+                    ->default(false)
+                    ->required()
+            ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table->columns([
+            Tables\Columns\TextColumn::make('name')
+                ->label(__('filament.country_name'))
+                ->sortable()
+                ->searchable(),
+            Tables\Columns\ToggleColumn::make('status')
+                 ->label(__('filament.status'))
+                 ->onColor('success')
+                 ->offColor('danger')
+                 ->updateStateUsing(function ($record, $state) {
+                     $record->status = $state;
+                     $record->save();
+                 }),
+        ])
+            ->filters([
+                //
+            ])
+            ->actions([
+                Tables\Actions\EditAction::make(),
+                Tables\Actions\DeleteAction::make(),
+            ])
+            ->bulkActions([
+                Tables\Actions\BulkActionGroup::make([
+                    Tables\Actions\DeleteBulkAction::make(),
+                ]),
+            ]);
+    }
+
+    public static function getRelations(): array
+    {
+        return [
+            //
+        ];
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => Pages\ListCountries::route('/'),
+            'create' => Pages\CreateCountry::route('/create'),
+            'edit' => Pages\EditCountry::route('/{record}/edit'),
+        ];
+    }
+}

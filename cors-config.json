@@ -1,0 +1,28 @@
+﻿{
+    "CORSRules":  [
+                      {
+                          "MaxAgeSeconds":  3000,
+                          "AllowedHeaders":  [
+                                                 "*"
+                                             ],
+                          "AllowedOrigins":  [
+                                                 "https://backend.cashtics.com",
+                                                 "https://cashtics.com",
+                                                 "https://www.cashtics.com",
+                                                 "http://localhost:3000",
+                                                 "http://localhost:8000"
+                                             ],
+                          "ExposeHeaders":  [
+                                                "ETag",
+                                                "x-amz-meta-custom-header"
+                                            ],
+                          "AllowedMethods":  [
+                                                 "GET",
+                                                 "PUT",
+                                                 "POST",
+                                                 "DELETE",
+                                                 "HEAD"
+                                             ]
+                      }
+                  ]
+}

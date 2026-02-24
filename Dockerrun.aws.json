@@ -1,0 +1,97 @@
+{
+  "AWSEBDockerrunVersion": "3",
+  "containerDefinitions": [
+    {
+      "name": "app",
+      "image": "663789293030.dkr.ecr.eu-west-1.amazonaws.com/cashtics-app:v20250812-131843",
+      "essential": true,
+      "memory": 1024,
+      "portMappings": [
+        {
+          "hostPort": 80,
+          "containerPort": 80,
+          "protocol": "tcp"
+        }
+      ],
+      "links": [
+        "redis"
+      ],
+      "environment": [
+        {
+          "name": "REDIS_HOST",
+          "value": "redis"
+        },
+        {
+          "name": "REDIS_PORT",
+          "value": "6379"
+        }
+      ],
+      "mountPoints": [
+        {
+          "sourceVolume": "app-storage",
+          "containerPath": "/var/www/html/storage",
+          "readOnly": false
+        }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/aws/elasticbeanstalk/cashtics-env/var/log/eb-docker/containers/eb-current-app",
+          "awslogs-region": "eu-west-1",
+          "awslogs-stream-prefix": "app"
+        }
+      }
+    },
+    {
+      "name": "redis",
+      "image": "redis:7-alpine",
+      "essential": false,
+      "memory": 128,
+      "command": [
+        "redis-server",
+        "--appendonly",
+        "yes",
+        "--maxmemory",
+        "120mb",
+        "--maxmemory-policy",
+        "allkeys-lru"
+      ],
+      "portMappings": [
+        {
+          "hostPort": 6379,
+          "containerPort": 6379,
+          "protocol": "tcp"
+        }
+      ],
+      "mountPoints": [
+        {
+          "sourceVolume": "redis-data",
+          "containerPath": "/data",
+          "readOnly": false
+        }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/aws/elasticbeanstalk/cashtics-env/var/log/eb-docker/containers/eb-current-app",
+          "awslogs-region": "eu-west-1",
+          "awslogs-stream-prefix": "redis"
+        }
+      }
+    }
+  ],
+  "volumes": [
+    {
+      "name": "app-storage",
+      "host": {
+        "sourcePath": "/var/app/current/storage"
+      }
+    },
+    {
+      "name": "redis-data",
+      "host": {
+        "sourcePath": "/var/redis-data"
+      }
+    }
+  ]
+}

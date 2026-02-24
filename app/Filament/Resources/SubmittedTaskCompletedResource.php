@@ -1,0 +1,344 @@
+<?php
+
+namespace App\Filament\Resources;
+
+use App\Filament\Resources\SubmittedTaskCompletedResource\Pages;
+use App\Filament\Resources\SubmittedTaskCompletedResource\RelationManagers;
+use App\Models\SubmissionTask;
+use App\Models\SubmittedTaskCompleted;
+use App\Models\Task;
+use App\Models\Wallet;
+use Filament\Forms;
+use Filament\Forms\Components\Section;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Form;
+use Filament\Resources\Resource;
+use Filament\Tables;
+use Filament\Tables\Actions\Action;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\HtmlString;
+
+class SubmittedTaskCompletedResource extends Resource
+{
+    protected static ?string $model = SubmissionTask::class;
+
+    protected static ?string $navigationIcon = 'heroicon-o-inbox-stack';
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('filament.Submitted_requests_task');
+    }
+
+    public static function getNavigationSort(): int
+    {
+        return 2;
+    }
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->where('status', 'completed');
+    }
+
+
+    public static function getModelLabel(): string
+    {
+        return __('filament.submitted_request_task_completed');
+    }
+    public static function getNavigationLabel(): string
+    {
+        return __('filament.Submitted_requests_task_completed');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('filament.Submitted_requests_task_completed');
+    }
+    public static function canViewAny(): bool
+    {
+        return auth()->user()?->can('submission_tasks-read');
+    }
+
+    public static function canView(Model $record): bool
+    {
+        return auth()->user()?->can('submission_tasks-read');
+    }
+
+    public static function canCreate(): bool
+    {
+        return auth()->user()?->can('submission_tasks-create');
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return auth()->user()?->can('submission_tasks-delete');
+    }
+
+    public static function canUpdate(Model $record): bool
+    {
+        return auth()->user()?->can('submission_tasks-update');
+    }
+
+    public static function form(Form $form): Form
+    {
+        return $form
+            ->schema([
+                Section::make('Task Details')
+                    ->description(__('filament.task_details'))
+                    ->schema([
+                        TextInput::make('task_user_username')
+                            ->label(__('filament.username'))
+                            ->disabled()
+                            ->afterStateHydrated(function ($state, $record, $component) {
+                                $component->state($record->task->user->username ?? null);
+                            }),
+
+
+
+                        TextInput::make('task_social_name')
+                            ->label(__('filament.platform'))
+                            ->disabled()
+                            ->afterStateHydrated(function ($state, $record, $component) {
+                                $component->state($record->task->social->name ?? null);
+                            }),
+
+                        TextInput::make('task_ServiceName_name')
+                            ->label(__('filament.service_name'))
+                            ->disabled()
+                            ->afterStateHydrated(function ($state, $record, $component) {
+                                $component->state($record->task->ServiceName->name ?? null);
+                            }),
+
+                        TextInput::make('task_country_name')
+                            ->label(__('filament.country'))
+                            ->disabled()
+                            ->afterStateHydrated(function ($state, $record, $component) {
+                                $component->state($record->task->country->name ?? null);
+                            }),
+
+                        TextInput::make('task_ageRange_name')
+                            ->label(__('filament.ageRange'))
+                            ->disabled()
+                            ->afterStateHydrated(function ($state, $record, $component) {
+                                $component->state(__('filament.from') . $record->task->ageRange->min_age . __('filament.to') . $record->task->ageRange->max_age?? null);
+                            }),
+                        TextInput::make('task_total_amount')
+                            ->label(__('filament.total_amount'))
+                            ->disabled()
+                            ->afterStateHydrated(function ($state, $record, $component) {
+                                $component->state($record->task->total_amount ?? null);
+                            }),
+//
+                        TextInput::make('task_total_number')
+                            ->label(__('filament.total_number'))
+                            ->disabled()
+                            ->afterStateHydrated(function ($state, $record, $component) {
+                                $component->state($record->task->total_number ?? null);
+                            }),
+                        TextInput::make('task_amount_per_person')
+                            ->label(__('filament.amount_per_person'))
+                            ->disabled()
+                            ->afterStateHydrated(function ($state, $record, $component) {
+                                $component->state($record->task->amount_per_person ?? null);
+                            }),
+//
+                        Forms\Components\Textarea::make('task_task_details')
+                            ->label(__('filament.details'))
+                            ->disabled()
+                            ->afterStateHydrated(function ($state, $record, $component) {
+                                $component->state($record->task->task_details ?? null);
+                            }),
+                        Forms\Components\Placeholder::make('task_task_link')
+                            ->label(__('filament.link'))
+                            ->content(function ($record) {
+                                $link = optional($record->task)->task_link;
+
+                                return $link
+                                    ? new HtmlString('<a href="' . e($link) . '" target="_blank" class="text-primary-500 underline">🔗 ' . e($link) . '</a>')
+                                    : '-';
+                            }),
+                        Forms\Components\SpatieMediaLibraryFileUpload::make('submittedTask_img')
+                            ->label(__('filament.image'))
+                            ->collection('submittedTask_img')
+                            ->downloadable()
+                            ->previewable()
+                            ->visible(fn ($record) =>
+                                optional($record->task?->serviceName)->type === 'other'
+                            ),
+                        Forms\Components\TextInput::make('task.question')
+                            ->label(__('filament.question'))
+                            ->afterStateHydrated(function ($state, $record, $component) {
+                                $component->state($record->task->question);
+                            })
+                            ->visible(fn ($record) =>
+                                optional($record->task->ServiceName)->type === 'video'
+                            ),
+
+                        Forms\Components\TextInput::make('answer_id')
+                            ->label(__('filament.answer'))
+                            ->afterStateHydrated(function ($state, $record, $component) {
+                                $component->state($record->taskAnswer->answer);
+                            })
+                            ->visible(fn ($record) =>
+                                optional($record->task->ServiceName)->type === 'video'
+                            ),
+
+                        Forms\Components\TextInput::make('correct_answer')
+                            ->label(__('filament.the_correct_answer'))
+                            ->afterStateHydrated(function ($state, $record, $component) {
+                                $component->state($record->correctAnswer->answer);
+                            })
+                            ->visible(fn ($record) =>
+                                optional($record->task->ServiceName)->type === 'video'
+                            ),
+
+                        Forms\Components\Placeholder::make('flag')
+                            ->label(__('filament.flag'))
+                            ->content(fn ($record) =>
+                            $record->flag ? '🚩' : '❌'
+                            )->extraAttributes(['class' => 'text-lg']) // Optional
+                            ->visible(fn ($record) => isset($record->flag)),
+
+                        Textarea::make('reason_flag')
+                            ->label(__('filament.reason_flag'))
+                            ->disabled()
+                            ->visible(fn ($record) => $record->flag === 1),
+
+                        TextInput::make('created_at')
+                            ->label(__('filament.created_at'))
+                            ->disabled()
+                            ->afterStateHydrated(function ($state, $record, $component) {
+                                if ($record?->created_at) {
+                                    $formatted = \Carbon\Carbon::parse($record->created_at)->format('Y-m-d H:i');
+                                    $component->state($formatted);
+                                }
+                            }),
+
+                        TextInput::make('updated_at')
+                            ->label(__('filament.updated_at'))
+                            ->disabled()
+                            ->afterStateHydrated(function ($state, $record, $component) {
+                                if ($record?->updated_at) {
+                                    $formatted = \Carbon\Carbon::parse($record->updated_at)->format('Y-m-d H:i');
+                                    $component->state($formatted);
+                                }
+                            }),
+                    ]),
+
+            ]);
+
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->columns([
+                Tables\Columns\TextColumn::make('user.username')
+                    ->label(__('filament.name'))
+                    ->sortable()
+                    ->searchable(),
+                Tables\Columns\TextColumn::make('user.country.name')
+                    ->label(__('filament.name'))
+                    ->sortable()
+                    ->searchable(),
+                Tables\Columns\TextColumn::make('task.ServiceName.name')
+                    ->label(__('filament.service_name'))
+                    ->sortable()
+                    ->searchable(),
+                Tables\Columns\ImageColumn::make('image')
+                    ->label(__('filament.image'))
+                    ->getStateUsing(function ($record) {
+                        return $record->hasMedia('submittedTask_img')
+                            ? $record->getFirstMediaUrl('submittedTask_img')
+                            : '-';
+                    })
+                    ->url(function ($record) {
+                        return $record->hasMedia('submittedTask_img')
+                            ? $record->getFirstMediaUrl('submittedTask_img')
+                            : asset('storage/default.png');
+                    }, shouldOpenInNewTab: true) ,// 👈 opens image in new tab
+
+
+                Tables\Columns\TextColumn::make('taskAnswer.answer')
+                    ->label(__('filament.answer'))
+                    ->getStateUsing(function ($record) {
+                        return optional($record->taskAnswer)?->answer ?? 'No answer';
+                    }),
+
+                Tables\Columns\TextColumn::make('correct_Answer')
+                    ->label(__('filament.the_correct_answer'))
+                    ->getStateUsing(function ($record) {
+                        return optional($record->correctAnswer)?->answer ?? 'No answer';
+                    }),
+
+
+
+                Tables\Columns\TextColumn::make('flag')
+                    ->label(__('filament.flag'))
+                    ->formatStateUsing(function ($state) {
+                        if ($state) {
+                            return '<span class="text-yellow-500">🚩</span>';
+                        } else {
+                            return '<span class="text-gray-500">❌</span>';
+                        }
+                    })
+                    ->html(),
+
+                Tables\Columns\TextColumn::make('status')
+                    ->label(__('filament.status'))
+                    ->searchable()
+                    ->formatStateUsing(fn ($state) => __('filament.'.$state)),
+
+
+                Tables\Columns\TextColumn::make('created_at')->label(__('filament.created_at')),
+                Tables\Columns\TextColumn::make('updated_at')->label(__('filament.updated_at')),
+            ])
+            ->filters([
+
+                Tables\Filters\SelectFilter::make('task_id')
+                    ->label(__('filament.task_name'))
+                    ->options(
+                        Task::with('ServiceName') // Eager load relationship
+                        ->get()
+                            ->pluck('ServiceName.name', 'id')
+                    )
+                    ->query(function (\Illuminate\Database\Eloquent\Builder $query, array $data): \Illuminate\Database\Eloquent\Builder {
+                        return $query->when(
+                            $data['value'] ?? null,
+                            fn ($query, $value) => $query->where('task_id', $value)
+                        );
+                    })
+
+            ])
+            ->actions([
+                Tables\Actions\ViewAction::make()
+                    ->url(fn ($record) => SubmittedTaskCompletedResource::getUrl('view', ['record' => $record])),
+//                Tables\Actions\DeleteAction::make()
+            ])
+            ->bulkActions([
+                Tables\Actions\BulkActionGroup::make([
+//                    Tables\Actions\DeleteBulkAction::make(),
+                ]),
+            ]);
+    }
+
+    public static function getRelations(): array
+    {
+        return [
+            //
+        ];
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => Pages\ListSubmittedTaskCompleteds::route('/'),
+            'view' => Pages\ViewSubmittedTaskCompleted::route('/{record}'),
+//            'create' => Pages\CreateSubmittedTaskCompleted::route('/create'),
+//            'edit' => Pages\EditSubmittedTaskCompleted::route('/{record}/edit'),
+        ];
+    }
+}

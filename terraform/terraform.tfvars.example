@@ -1,0 +1,45 @@
+# AWS Terraform Vari# Beanstalk Configuration
+beanstalk_instance_types = ["t3.micro", "t3.small"]
+beanstalk_min_size = 1
+beanstalk_max_size = 4
+beanstalk_solution_stack_name = "64bit Amazon Linux 2023 v4.6.1 running Docker"
+
+# Optional: SSL Certificate (for HTTPS)
+# ssl_certificate_arn = "arn:aws:acm:eu-west-1:123456789012:certificate/12345678-1234-1234-1234-123456789012"
+
+# Optional: Custom domain
+# domain_name = "cashtics.yourdomain.com"
+
+# Optional: Custom S3 bucket name (will be auto-generated if not provided)
+# s3_bucket_name = "your-custom-bucket-name"this file to terraform.tfvars and update with your values
+
+# AWS Configuration
+aws_region = "eu-west-1"
+project_name = "cashtics"
+
+# VPC Configuration
+vpc_cidr = "10.0.0.0/16"
+public_subnet_cidrs = ["10.0.1.0/24", "10.0.2.0/24"]
+private_subnet_cidrs = ["10.0.3.0/24", "10.0.4.0/24"]
+
+# RDS Configuration
+rds_instance_class = "db.t4g.medium"
+rds_allocated_storage = 20
+rds_max_allocated_storage = 100
+rds_db_name = "cashtics"
+rds_username = "admin"
+rds_password = "YourSecurePassword123!"  # CHANGE THIS!
+
+# Beanstalk Configuration
+beanstalk_instance_types = ["t3.micro", "t3.large"]
+beanstalk_min_size = 1
+beanstalk_max_size = 4
+
+# Optional: SSL Certificate (for HTTPS)
+# ssl_certificate_arn = "arn:aws:acm:us-east-1:123456789012:certificate/12345678-1234-1234-1234-123456789012"
+
+# Optional: Custom domain
+# domain_name = "yourdomain.com"
+
+# Optional: Custom S3 bucket name (will be auto-generated if not provided)
+# s3_bucket_name = "your-custom-bucket-name"
